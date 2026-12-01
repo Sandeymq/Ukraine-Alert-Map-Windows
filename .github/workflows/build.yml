@@ -1,0 +1,80 @@
+name: Build Windows installers
+
+on:
+  push:
+    tags: ['v*']          # новий тег виду v1.1.0 → збірка трьох інсталяторів і публікація в Releases
+  workflow_dispatch: {}   # або вручну: Actions → Build Windows installers → Run workflow
+
+permissions:
+  contents: write         # потрібно, щоб прикріпити .exe до Release
+
+jobs:
+  build:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Windows 7 SP1 / 8 / 8.1 / 10, 32-бітний (Electron 22 — остання лінія з підтримкою Windows 7/8/8.1)
+          - name: win7plus-ia32
+            legacy: true
+            arch: ia32
+          # Windows 7 SP1 … 11, 64-бітний (Electron 22)
+          - name: win7plus-x64
+            legacy: true
+            arch: x64
+          # Windows 10 (1809+) і 11, 64-бітний: сучасний Electron, Acrylic/Mica у Windows 11
+          - name: modern-x64
+            legacy: false
+            arch: x64
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Use Electron 22 for the Windows 7 builds
+        if: matrix.legacy
+        run: npm install --no-save --no-audit --no-fund electron@22
+
+      - name: Test
+        run: npm test
+
+      - name: Build installer (legacy, Electron 22)
+        if: matrix.legacy
+        shell: pwsh
+        run: |
+          $v = node -p "require('electron/package.json').version"
+          Write-Host "Electron $v"
+          npx electron-builder --config electron-builder.legacy.json --win nsis --${{ matrix.arch }} --publish never "-c.electronVersion=$v"
+
+      - name: Build installer (modern)
+        if: ${{ !matrix.legacy }}
+        run: npx electron-builder --win nsis --x64 --publish never
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: setup-${{ matrix.name }}
+          path: dist/*.exe
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: setup-*
+          merge-multiple: true
+          path: installers
+
+      - name: Attach to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: installers/*.exe
+          generate_release_notes: true
