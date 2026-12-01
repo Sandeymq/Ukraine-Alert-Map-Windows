@@ -1,7 +1,7 @@
 {
   "name": "ukraine-alert-map-windows",
   "productName": "Ukraine Alert Map",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Віджет повітряних тривог і цілей в Україні для Windows 11",
   "main": "main.js",
   "author": "Sandeymq",
@@ -10,7 +10,9 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test \"test/*.test.js\"",
-    "dist": "electron-builder --win nsis --x64 --publish never"
+    "dist": "electron-builder --win nsis --x64 --publish never",
+    "dist:legacy-x64": "electron-builder --config electron-builder.legacy.json --win nsis --x64 --publish never",
+    "dist:legacy-ia32": "electron-builder --config electron-builder.legacy.json --win nsis --ia32 --publish never"
   },
   "dependencies": {
     "ws": "^8.18.0"
@@ -23,11 +25,25 @@
     "appId": "com.sandeymq.ukraine-alert-map",
     "productName": "Ukraine Alert Map",
     "copyright": "Copyright (c) 2022 Dmytro Panin; Copyright (c) 2026 Sandeymq",
-    "directories": { "output": "dist" },
-    "files": ["main.js", "preload.js", "src/**/*", "package.json"],
-    "artifactName": "Ukraine-Alert-Map-Setup-${version}.exe",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "package.json"
+    ],
+    "artifactName": "Ukraine-Alert-Map-Setup-${version}-${arch}-modern.exe",
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "build/icon.ico"
     },
     "nsis": {

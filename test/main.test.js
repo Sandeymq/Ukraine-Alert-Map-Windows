@@ -18,7 +18,7 @@ class FakeWS extends EventEmitter {
 
 function makeElectron(userData, o) {
   o = o || {};
-  const E = { app: null, wins: [], trays: [], notes: [], opened: [], ipc: {}, handlers: {}, fetchCalls: [] };
+  const E = { app: null, wins: [], trays: [], notes: [], opened: [], ipc: {}, handlers: {}, fetchCalls: [], balloons: [], requestUrls: [] };
   const appHandlers = {};
   E.app = {
     isPackaged: o.packaged !== false, quit: () => { E.quitCalled = true; }, getPath: () => userData, getVersion: () => '1.0.0', getLocale: () => 'uk',
@@ -40,15 +40,22 @@ function makeElectron(userData, o) {
     getBounds() { return this.bounds; } setBounds(b) { this.bounds = Object.assign({}, b); this.setBoundsCalls.push(b); }
     setAlwaysOnTop(v) { this.aot = v; } setBackgroundMaterial(m) { this.material = m; }
   }
+  if (o.noMaterialApi) delete BrowserWindow.prototype.setBackgroundMaterial; // імітація Electron 22
   E.BrowserWindow = BrowserWindow;
-  class Tray { constructor(img) { this.img = img; this.tips = []; E.trays.push(this); } setToolTip(t) { this.tip = t; } setContextMenu(m) { this.menu = m; } on(ev, fn) { this.ev = this.ev || {}; this.ev[ev] = fn; } }
+  class Tray { constructor(img) { this.img = img; this.tips = []; E.trays.push(this); } setToolTip(t) { this.tip = t; } setContextMenu(m) { this.menu = m; } on(ev, fn) { this.ev = this.ev || {}; this.ev[ev] = fn; } displayBalloon(b) { E.balloons.push(b); } }
   class Notification { constructor(opts) { this.opts = opts; E.notes.push(this); } static isSupported() { return true; } on(ev, fn) { this.clk = fn; } show() { this.shown = true; } }
   const disp = { workArea: { x: 0, y: 0, width: 1920, height: 1040 } };
   E.module = {
     app: E.app, BrowserWindow, Tray, Notification,
     Menu: { buildFromTemplate: (t) => t, setApplicationMenu: (m) => { E.appMenu = m; } },
     ipcMain: { on: (ch, fn) => { E.ipc[ch] = fn; }, handle: (ch, fn) => { E.handlers[ch] = fn; } },
-    net: { fetch: async (u) => { E.fetchCalls.push(u); return { status: 200, text: async () => (/threats/.test(u) ? '{"threats":[]}' : '{}') }; } },
+    net: o.noNetFetch
+      ? { request: (opts) => {            // Electron 22: лише net.request
+          const req = new EventEmitter(); req.setHeader = () => {}; req.abort = () => {};
+          req.end = () => setImmediate(() => { E.requestUrls.push(opts.url); const res = new EventEmitter(); res.statusCode = 200; req.emit('response', res); res.emit('data', Buffer.from(/threats/.test(opts.url) ? '{"threats":[]}' : '{}')); res.emit('end'); });
+          return req;
+        } }
+      : { fetch: async (u) => { E.fetchCalls.push(u); return { status: 200, text: async () => (/threats/.test(u) ? '{"threats":[]}' : '{}') }; } },
     shell: { openExternal: (u) => E.opened.push(u), showItemInFolder: (f) => { E.shownInFolder = f; } },
     screen: { getPrimaryDisplay: () => disp, getAllDisplays: () => [disp] },
     nativeImage: { createFromPath: (p) => ({ path: p }) },
@@ -69,7 +76,7 @@ async function loadMain(o) {
     return origLoad.apply(this, arguments);
   };
   // Тести не залежать від ОС, на якій запущені (на Windows-раннері теж): платформа й збірка Windows підміняються завжди
-  os.release = () => (o.win11 ? '10.0.22631' : '10.0.19045');
+  os.release = () => o.release || (o.win11 ? '10.0.22631' : '10.0.19045');
   Object.defineProperty(process, 'platform', { value: 'win32' });
   delete require.cache[MAIN];
   try { require(MAIN); await sleep(30); }
@@ -295,5 +302,60 @@ test('info for the renderer: accent colour, material support, Windows media fold
   assert.equal(ev.returnValue.supportsMaterial, true);
   assert.equal(ev.returnValue.material, 'acrylic');
   assert.match(ev.returnValue.mediaDir, /^file:\/\/\/.*\/Media\/$/);
+  E.cleanup();
+});
+
+test('Windows 7: win7 style, no Acrylic, notifications go through the tray balloon (no toast API)', async () => {
+  const E = await loadMain({ release: '6.1.7601' });
+  assert.equal(E.win.opts.backgroundMaterial, 'none');
+  assert.equal(E.win.opts.backgroundColor, '#1c1c1e');
+  const ev = {}; E.ipc['uaw:info'](ev);
+  assert.equal(ev.returnValue.osStyle, 'win7');
+  assert.equal(ev.returnValue.supportsMaterial, false);
+  E.ipc['uaw:notify']({}, { title: 'Тривога', body: 'Київська обл.' });
+  assert.equal(E.notes.length, 0, 'no Notification API on Windows 7/8');
+  assert.deepEqual(E.balloons[0], { title: 'Тривога', content: 'Київська обл.', iconType: 'warning', noSound: true });
+  E.cleanup();
+});
+
+test('Windows 8.1 gets the win8 style and a balloon; Windows 10 gets win10 and a real toast', async () => {
+  const E8 = await loadMain({ release: '6.3.9600' });
+  let ev = {}; E8.ipc['uaw:info'](ev);
+  assert.equal(ev.returnValue.osStyle, 'win8');
+  E8.ipc['uaw:notify']({}, { title: 'a', body: 'b' });
+  assert.equal(E8.balloons.length, 1);
+  const E10 = await loadMain({ release: '10.0.19045' });
+  ev = {}; E10.ipc['uaw:info'](ev);
+  assert.equal(ev.returnValue.osStyle, 'win10');
+  assert.equal(ev.returnValue.supportsMaterial, false);
+  E10.ipc['uaw:notify']({}, { title: 'a', body: 'b' });
+  assert.equal(E10.notes.length, 1);
+  assert.equal(E10.balloons.length, 0);
+  const E11 = await loadMain({ win11: true });
+  ev = {}; E11.ipc['uaw:info'](ev);
+  assert.equal(ev.returnValue.osStyle, 'win11');
+  E8.cleanup(); E10.cleanup(); E11.cleanup();
+});
+
+test('Electron 22 (no net.fetch): polling still works through net.request', async () => {
+  const E = await loadMain({ release: '6.1.7601', noNetFetch: true });
+  E.ipc['uaw:ready']();
+  await sleep(150);
+  assert.ok(E.requestUrls.some((u) => /neptun\.in\.ua\/api\/v1\/threats/.test(u)));
+  const outs = E.win.sent.filter((x) => x[0] === 'uaw:output');
+  assert.ok(outs.length >= 1 && /@@nt 200@@/.test(outs[0][1]) && /@@ub 200@@/.test(outs[0][1]));
+  E.cleanup();
+});
+
+test('Windows 11 with Electron 22 (no setBackgroundMaterial): solid background, never a transparent colour without a material', async () => {
+  const E = await loadMain({ win11: true, noMaterialApi: true });
+  assert.equal(E.win.opts.backgroundMaterial, 'none');
+  assert.equal(E.win.opts.backgroundColor, '#1c1c1e');
+  const ev = {}; E.ipc['uaw:info'](ev);
+  assert.equal(ev.returnValue.supportsMaterial, false);
+  assert.equal(ev.returnValue.material, 'none');
+  assert.equal(ev.returnValue.osStyle, 'win11', 'the Windows 11 look is still used, only the system blur is missing');
+  const bg = E.trays[0].menu.find((i) => /Background/.test(i.label || '')).submenu;
+  assert.ok(bg.filter((i) => i.label === 'Acrylic' || i.label === 'Mica').every((i) => i.enabled === false));
   E.cleanup();
 });

@@ -1,0 +1,22 @@
+{
+  "appId": "com.sandeymq.ukraine-alert-map",
+  "productName": "Ukraine Alert Map",
+  "copyright": "Copyright (c) 2022 Dmytro Panin; Copyright (c) 2026 Sandeymq",
+  "directories": { "output": "dist" },
+  "files": ["main.js", "preload.js", "src/**/*", "package.json"],
+  "artifactName": "Ukraine-Alert-Map-Setup-${version}-${arch}-win7plus.exe",
+  "win": {
+    "target": [{ "target": "nsis" }],
+    "icon": "build/icon.ico"
+  },
+  "nsis": {
+    "oneClick": false,
+    "perMachine": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": false,
+    "createStartMenuShortcut": true,
+    "shortcutName": "Ukraine Alert Map",
+    "runAfterFinish": true,
+    "deleteAppDataOnUninstall": false
+  }
+}

@@ -8,6 +8,8 @@ config: {
   lang: ((navigator.language || '').toLowerCase().indexOf('uk') === 0) ? 'uk' : 'en',   // 'en' | 'uk' (за мовою системи)
   appearance: 'auto',       // 'auto' (як система Windows) | 'dark' | 'light'
   palette: 'ember',         // 'ember' | 'classic'
+  unknownLevel: 'orange',   // тип тривоги району невідомий (поруч немає цілей): 'orange' | 'red' | 'yellow'
+  style: 'auto',            // оформлення: 'auto' (за версією Windows) | 'win11' | 'win10' | 'win8' | 'win7'
   levelMode: 'type',        // 'type': жовтий = БпЛА, червоний = ракети/офіційна тривога; 'red': завжди червоний
   darkestAfterMin: 360,     // за скільки хвилин тривога стає найтемнішою
   size: 1,                  // 0.8 | 1 | 1.2 | 1.4
@@ -120,7 +122,7 @@ render: function () {
 .uaw .cell{display:flex;align-items:center;gap:6px;height:36px;padding:0 4px;border-radius:12px;transition:opacity .3s}
 .uaw .cell.z{opacity:.34}
 .uaw .cell.x{opacity:.18}
-.uaw .cell .ic{width:21px;height:21px;flex:none;fill:var(--c);filter:drop-shadow(0 0 5px color-mix(in srgb,var(--c) 50%,transparent))}
+.uaw .cell .ic{width:21px;height:21px;flex:none;fill:var(--c);filter:drop-shadow(0 0 4px rgba(255,255,255,.2));filter:drop-shadow(0 0 5px color-mix(in srgb,var(--c) 50%,transparent))}
 .uaw .cell .n{font-size:25px;font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
 .uaw .pcard{padding:9px 10px;border-radius:15px;background:var(--pill);font-size:11px;line-height:1.4;color:var(--fg2);min-height:50px;overflow-wrap:anywhere}
 .uaw .pcard b{display:block;color:var(--fg);font-weight:650;font-size:12.5px;overflow-wrap:anywhere}
@@ -239,6 +241,44 @@ render: function () {
 .uaw .tog.on i{background:var(--accent);box-shadow:none}
 .uaw .tog.on i::after{transform:translateX(20px);background:#fff}
 .uaw .hlist{max-height:300px}
+
+/* ===================== стилі Windows 10 / 8.1 / 7 ===================== */
+.uaw .rg.al{stroke:rgba(255,255,255,.72);stroke-width:1.05px}
+.uaw[data-style="win10"],.uaw[data-style="win8"],.uaw[data-style="win7"]{--card-bg:#202020;--stroke:rgba(255,255,255,.16)}
+.uaw[data-style="win10"][data-theme="light"],.uaw[data-style="win8"][data-theme="light"]{--card-bg:#f2f2f2;--stroke:rgba(0,0,0,.20)}
+/* Windows 10: пласкі прямі кути, суцільний фон, акцент системи */
+.uaw[data-style="win10"] :is(.ibtn,.seg,.seg button,.seg .lbl,.cell,.pcard,.ticker,.banner,.btn,.chip){border-radius:0}
+.uaw[data-style="win10"] .ticker{height:32px}
+/* Windows 8.1 (Metro): пласко, акцентна смуга зверху, тонкі цифри, прямокутні перемикачі */
+.uaw[data-style="win8"]{--ctl-on:var(--accent);font-family:"Segoe UI Semilight","Segoe UI","Segoe UI Variable Text",system-ui,sans-serif}
+.uaw[data-style="win8"] .card{box-shadow:inset 0 0 0 1px var(--stroke),inset 0 4px 0 var(--accent)}
+.uaw[data-style="win8"] :is(.ibtn,.seg,.seg button,.seg .lbl,.cell,.pcard,.ticker,.banner,.btn,.chip){border-radius:0}
+.uaw[data-style="win8"] .top{padding-top:4px}
+.uaw[data-style="win8"] .ttl{font-weight:300;font-size:17px;letter-spacing:0}
+.uaw[data-style="win8"] .cell .n{font-weight:300;font-size:29px}
+.uaw[data-style="win8"] .seg button.on,.uaw[data-style="win8"] .chip.on{color:#fff}
+.uaw[data-style="win8"] .tog i{width:44px;height:18px;border-radius:0;background:transparent;box-shadow:inset 0 0 0 2px var(--fg3)}
+.uaw[data-style="win8"] .tog i::after{top:4px;left:4px;width:10px;height:10px;border-radius:0;background:var(--fg)}
+.uaw[data-style="win8"] .tog.on i{background:var(--accent);box-shadow:none}
+.uaw[data-style="win8"] .tog.on i::after{transform:translateX(26px);background:#fff}
+/* Windows 7 (Aero): скляний градієнт, глянцевий відблиск, градієнтні кнопки, прапорці замість перемикачів */
+.uaw[data-style="win7"]{--card-bg:linear-gradient(180deg,#3a5472 0%,#26394f 46%,#1c2b3d 52%,#22344a 100%);--stroke:rgba(255,255,255,.34);
+  --ctl:rgba(255,255,255,.12);--ctl-on:rgba(110,175,235,.55);--pill:rgba(0,0,0,.22)}
+.uaw[data-style="win7"][data-theme="light"]{--card-bg:linear-gradient(180deg,#e3effb 0%,#c9dcf0 46%,#bcd3ec 52%,#cddff2 100%);--stroke:rgba(255,255,255,.85);
+  --ctl:rgba(255,255,255,.55);--ctl-on:rgba(70,140,215,.45);--pill:rgba(255,255,255,.45)}
+.uaw[data-style="win7"] .card{box-shadow:inset 0 0 0 1px rgba(0,0,0,.62),inset 0 0 0 2px var(--stroke)}
+.uaw[data-style="win7"] .card::before{display:block;inset:0 0 auto 0;height:40%;padding:0;border-radius:0;-webkit-mask:none;mask:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.04))}
+.uaw[data-style="win7"] :is(.ibtn,.btn,.seg,.seg button,.seg .lbl,.chip){border-radius:3px}
+.uaw[data-style="win7"] :is(.cell,.pcard,.ticker,.banner){border-radius:4px}
+.uaw[data-style="win7"] :is(.ibtn,.btn,.seg button:not(.on),.chip:not(.on)){background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.07) 50%,rgba(0,0,0,.10) 50%,rgba(255,255,255,.10));box-shadow:inset 0 0 0 1px rgba(255,255,255,.34),0 0 0 1px rgba(0,0,0,.45)}
+.uaw[data-style="win7"] :is(.ibtn.on,.seg button.on,.chip.on){background:linear-gradient(180deg,#7dbcf2,#4a96dc 50%,#2f78c4 50%,#58a4e6);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),0 0 0 1px rgba(0,0,0,.55)}
+.uaw[data-style="win7"] .seg{background:rgba(0,0,0,.25);box-shadow:inset 0 0 0 1px rgba(0,0,0,.4)}
+.uaw[data-style="win7"] .tog i{width:14px;height:14px;border-radius:2px;background:linear-gradient(180deg,#f7f9fb,#d3d9df);box-shadow:inset 0 0 0 1px #5f6e7e}
+.uaw[data-style="win7"] .tog i::after{top:1px;left:4px;width:4px;height:8px;border-radius:0;background:transparent;border:solid #1b5fae;border-width:0 2px 2px 0;transform:rotate(45deg) scale(0);transition:none}
+.uaw[data-style="win7"] .tog.on i{background:linear-gradient(180deg,#f7f9fb,#d3d9df);box-shadow:inset 0 0 0 1px #5f6e7e}
+.uaw[data-style="win7"] .tog.on i::after{background:transparent;transform:rotate(45deg) scale(1)}
+.uaw[data-style="win7"] .ttl{font-weight:600;text-shadow:0 1px 0 rgba(0,0,0,.35)}
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
@@ -459,8 +499,8 @@ createApp: function (domEl) {
     return ['other', 'diamond'];
   }
   var PAL = {
-    ember: { red: ['#FF5A4D', '#C4223A', '#580E24'], yellow: ['#EDC13A', '#A98717', '#5C4A12'] },
-    classic: { red: ['#FF3B30', '#B3261E', '#5C1512'], yellow: ['#F5CD0A', '#A88A0A', '#574A08'] }
+    ember: { red: ['#FF5A4D', '#C4223A', '#580E24'], yellow: ['#EDC13A', '#A98717', '#5C4A12'], orange: ['#FF9F0A', '#C26A0A', '#6B3A0A'] },
+    classic: { red: ['#FF3B30', '#B3261E', '#5C1512'], yellow: ['#F5CD0A', '#A88A0A', '#574A08'], orange: ['#FF9500', '#B36B00', '#5C3800'] }
   };
 
   // --------------------------------------------------------------------- переклад
@@ -488,7 +528,8 @@ createApp: function (domEl) {
       testB: 'Notifications work.', eta: 'ETA ~{n} min', heading: 'heading {x}', dirs: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'],
       levelMode: 'Alert colors', byType: 'By threat', allRed: 'Always red', thMissile: 'missiles', thDrone: 'drones', nMissile: 'Missile danger', nDrone: 'Drone threat',
       thMissileIn: '{r}: missile danger', thDroneIn: '{r}: drone threat', frameAgo: 'last frame {n} s ago',
-      levelHint: 'Yellow: drones only. Red: missile danger, or an alert with no known targets. Bright outline: official alert.',
+      style: 'Style', styleAuto: 'Auto', unknownLevel: 'Unknown type', orange: 'Orange', redC: 'Red', yellowC: 'Yellow',
+      levelHint: 'Per district: yellow = drones, red = missiles / guided bombs, orange = alert but no known target nearby. Bright outline = official alert.',
       alertStart: '{r}: air raid', alertThreat: '{r}: threat', alertEnd: '{r}: alert ended', tgtNew: '{t} — {l}', tickerEmpty: 'No recent messages', tSiren: 'Test siren', tNear: 'Test approach', stream: 'stream', sLive: 'live', sRetry: 'reconnecting', sOff: 'off', local: 'Local log',
       nHint2: 'The siren is generated by the widget itself. Your own sound: soundUrlAlert / soundUrlNear in config.json (tray menu).'
     },
@@ -515,7 +556,8 @@ createApp: function (domEl) {
       testB: 'Сповіщення працюють.', eta: 'за ~{n} хв', heading: 'курс {x}', dirs: ['Пн', 'ПнСх', 'Сх', 'ПдСх', 'Пд', 'ПдЗх', 'Зх', 'ПнЗх'],
       levelMode: 'Кольори тривог', byType: 'За загрозою', allRed: 'Завжди червоні', thMissile: 'ракети', thDrone: 'БпЛА', nMissile: 'Ракетна небезпека', nDrone: 'Загроза БпЛА',
       thMissileIn: '{r}: ракетна небезпека', thDroneIn: '{r}: загроза БпЛА', frameAgo: 'останній кадр {n} с тому',
-      levelHint: 'Жовтий: лише БпЛА. Червоний: ракетна небезпека або тривога без відомих цілей. Яскравий контур: офіційна тривога.',
+      style: 'Стиль', styleAuto: 'Авто', unknownLevel: 'Невідомий тип', orange: 'Помаранчевий', redC: 'Червоний', yellowC: 'Жовтий',
+      levelHint: 'По районах: жовтий = БпЛА, червоний = ракети / КАБ, помаранчевий = тривога, але цілей поруч невідомо. Яскравий контур = офіційна тривога.',
       alertStart: '{r}: тривога', alertThreat: '{r}: загроза', alertEnd: '{r}: відбій', tgtNew: '{t} — {l}', tickerEmpty: 'Свіжих повідомлень немає', tSiren: 'Тест сирени', tNear: 'Тест наближення', stream: 'потік', sLive: 'наживо', sRetry: 'перепідключення', sOff: 'вимкнено', local: 'Локальний журнал',
       nHint2: 'Сирену віджет генерує сам. Свій звук: soundUrlAlert / soundUrlNear у config.json (меню трея).'
     }
@@ -672,7 +714,7 @@ createApp: function (domEl) {
     var out = {};
     Object.keys(by).forEach(function (id) {
       var r = by[id], total = REG[id] ? REG[id][2] : 0;
-      out[id] = { level: 'red', since: isFinite(r.since) ? r.since : 0, full: r.whole || !total || Object.keys(r.keys).length >= total };
+      out[id] = { level: 'red', since: isFinite(r.since) ? r.since : 0, full: r.whole || !total || Object.keys(r.keys).length >= total, whole: !!r.whole };
     });
     return { regions: out, rl: rl };
   }
@@ -690,7 +732,7 @@ createApp: function (domEl) {
       var id = regionId(name); if (!id) return;
       seen[id] = 1;
       if (!firstSeen[id]) firstSeen[id] = Date.now();
-      regions[id] = { level: 'red', since: parseSince(st.changed || st.since || st.started_at) || firstSeen[id], full: true };
+      regions[id] = { level: 'red', since: parseSince(st.changed || st.since || st.started_at) || firstSeen[id], full: true, whole: true };
     });
     Object.keys(firstSeen).forEach(function (id) { if (!seen[id]) delete firstSeen[id]; });
     return { regions: regions, rl: [] };
@@ -826,14 +868,60 @@ createApp: function (domEl) {
       if (th) { var f = TS[id + '|' + th] || (TS[id + '|' + th] = { t0: now }); f.seen = now; }
       if (S.levelMode === 'red') { level = 'red'; since = a ? a.since : TS[id + '|' + th].t0; }
       else if (th) { level = th === 'missile' ? 'red' : 'yellow'; since = TS[id + '|' + th].t0; }
-      else { level = 'red'; since = a.since; }
-      out[id] = { level: level, since: since, full: a ? a.full : true, alert: !!a, alertSince: a ? a.since : 0, th: th };
+      else { level = S.unknownLevel || 'red'; since = a.since; }
+      out[id] = { level: level, since: since, full: a ? a.full : true, whole: a ? !!a.whole : false, alert: !!a, alertSince: a ? a.since : 0, th: th };
     });
     Object.keys(TS).forEach(function (k) { if (now - TS[k].seen > 60000) delete TS[k]; });
     return out;
   }
+  // Тип загрози ПО РАЙОНАХ: ціль усередині району → найближча ціль (≤ ~55 км) → в області лише один тип → «невідомо».
+  // Райони, де є офіційна тривога або ціль, отримують власний рівень: жовтий (БпЛА), червоний (ракети/КАБ), «невідомий» (S.unknownLevel).
+  function classOfTrack(t) { return (t.cat === 'drone' || t.cat === 'other') ? 'drone' : 'missile'; }
+  function computeDistricts(M, thr, now) {
+    var out = {};
+    if (!RG || !S.districts) return out;
+    var pts = [];
+    M.tracks.forEach(function (t) {
+      if (t.advisory || t.status === 'stale') return;
+      var p = predict(t, now), xy = project(p.lat, p.lon);
+      pts.push({ x: xy[0], y: xy[1], cls: classOfTrack(t) });
+    });
+    var inside = {};
+    pts.forEach(function (p) {
+      for (var i = 0; i < RG.list.length; i++) {
+        var b = RG.list[i].bb;
+        if (p.x < b[0] || p.x > b[2] || p.y < b[1] || p.y > b[3]) continue;
+        if (pipRings(p.x, p.y, RG.list[i].r)) { (inside[i] || (inside[i] = {}))[p.cls] = true; break; }
+      }
+    });
+    var NEAR = 40;                                         // одиниць SVG ≈ 55 км
+    RG.list.forEach(function (g, i) {
+      var a = M.rl[g.norm], ins = inside[i];
+      if (a && RG.by[g.norm].length > 1 && a.region && g.region && a.region !== g.region) a = null;   // однойменний район іншої області
+      if (!a && !ins) return;
+      var cls = '', src = '';
+      if (ins) { cls = ins.missile ? 'missile' : 'drone'; src = 'inside'; }
+      else {
+        var best = null, bd = NEAR;
+        pts.forEach(function (p) {
+          var dx = Math.max(g.bb[0] - p.x, 0, p.x - g.bb[2]), dy = Math.max(g.bb[1] - p.y, 0, p.y - g.bb[3]), d = Math.sqrt(dx * dx + dy * dy);
+          if (d < bd) { bd = d; best = p; }
+        });
+        if (best) { cls = best.cls; src = 'near'; }
+        else {
+          var rid = (a && a.region) || g.region, t = rid && thr[rid];
+          if (t && !!t.missile !== !!t.drone) { cls = t.missile ? 'missile' : 'drone'; src = 'oblast'; }   // в області лише один тип: він і є
+        }
+      }
+      var level = S.levelMode === 'red' ? 'red' : (cls === 'missile' ? 'red' : (cls === 'drone' ? 'yellow' : (S.unknownLevel || 'orange'))), since;
+      if (cls) { var k = 'd' + i + '|' + cls, f = TS[k] || (TS[k] = { t0: now }); f.seen = now; since = f.t0; }
+      else since = a ? a.since : now;
+      out[i] = { cls: cls, src: src, level: level, since: since, alert: !!a };
+    });
+    return out;
+  }
   function buildModel(now) {
-    var M = { state: dataState(now), counts: {}, tracks: [], approx: [], regions: {}, rl: {}, asOf: 0, nearest: null, alertsFrom: null };
+    var M = { state: dataState(now), counts: {}, tracks: [], approx: [], regions: {}, rl: {}, dist: {}, asOf: 0, nearest: null, alertsFrom: null };
     CATS.forEach(function (c) { M.counts[c] = 0; });
     M.asOf = Math.max(D.nt ? (D.nt.server || D.ok.nt) : 0, D.ok.na, D.ok.ub, D.ok.alt);
     if (M.state === 'off' || M.state === 'loading') return M;
@@ -862,6 +950,7 @@ createApp: function (domEl) {
     }
     if (S.cats.ad) adRegions(now).forEach(function (id) { M.counts.ad += 1; M.approx.push({ region: id, cat: 'ad', icon: 'shield', n: 1, key: 'ad:' + id }); });
     M.regions = composeRegions(official, thr, now);
+    M.dist = computeDistricts(M, thr, now);
     var P = placeObj();
     if (P) {
       M.tracks.forEach(function (t) {
@@ -1166,30 +1255,30 @@ createApp: function (domEl) {
 
   // --- малювання
   function drawRegions(M, now) {
-    var useR = !!(RG && S.districts), matched = {};
+    var useR = !!(RG && S.districts), matched = {}, miss = {};
     if (useR) {
       if (rgDirty) buildRaionLayer();
+      Object.keys(M.rl).forEach(function (n) { if (!RG.by[n] && M.rl[n].region) miss[M.rl[n].region] = 1; });   // назви районів без полігона
       RG.list.forEach(function (g, i) {
-        var a = M.rl[g.norm], f = '';
-        // назва + область із джерела тривог — головне; область полігона (за центроїдом) лише розрізняє однойменні райони
-        var same = RG.by[g.norm] && RG.by[g.norm].length > 1;
-        if (a && !(same && a.region && g.region && a.region !== g.region)) {
-          var rid = a.region || g.region, rs = M.regions[rid];
-          if (!(rs && rs.full)) { f = alertColor(rs ? rs.level : a.level, (now - a.since) / 60000); matched[rid] = 1; }
+        var d = M.dist[i], f = '', al = false;
+        if (d) {
+          var a = M.rl[g.norm], rid = (d.alert && a && a.region) || g.region, rs = M.regions[rid];
+          if (!(rs && rs.whole)) { f = alertColor(d.level, (now - d.since) / 60000); matched[rid] = 1; al = d.alert; }
         }
         if (rgFill[i] !== f) { rgEls[i].style.fill = f; rgFill[i] = f; }
+        if (rgEls[i].__al !== al) { rgEls[i].classList.toggle('al', al); rgEls[i].__al = al; }
       });
     }
     Object.keys(regionEls).forEach(function (id) {
       var st = M.regions[id], fill = '';
       if (st) {
         var col = alertColor(st.level, (now - st.since) / 60000);
-        if (st.full) fill = col;
-        else if (useR && matched[id]) fill = '';                 // підсвітимо лише райони
-        else fill = S.partial ? pattern(id, col) : col;          // запобіжник: райони не збіглися → штриховка, а не «тиша»
+        if (useR && matched[id] && !st.whole && !miss[id]) fill = '';      // райони підсвічені окремо, кожен за своїм типом
+        else if (st.full) fill = col;
+        else fill = S.partial ? pattern(id, col) : col;                    // запобіжник: райони не знайдено → штриховка, а не «тиша»
       }
       if (fillCache[id] !== fill) { regionEls[id].style.fill = fill; fillCache[id] = fill; }
-      var al = !!(st && st.alert); if (alCache[id] !== al) { regionEls[id].classList.toggle('al', al); alCache[id] = al; }
+      var al2 = !!(st && st.alert); if (alCache[id] !== al2) { regionEls[id].classList.toggle('al', al2); alCache[id] = al2; }
     });
     var home = homeId();
     sync(gHomes, home && regionEls[home] ? [{ key: 'h', x: 0, y: 0, sig: home, html: '<path class="homeline" d="' + regionEls[home].getAttribute('d') + '"/>' }] : []);
@@ -1245,14 +1334,22 @@ createApp: function (domEl) {
   function drawPcard(M, now) {
     var el = $('.pcard'), P = placeObj(), home = homeId(), off = M.state === 'off' || M.state === 'loading', h = '';
     if (P || home) {
-      var st = M.regions[home], alertOn = !!(st && st.alert), th = st ? st.th : '', since = st ? st.since : 0, txt, col;
-      if (P && RG) { var ri = myRaion(); if (ri >= 0) alertOn = !!(M.rl[RG.list[ri].norm] || (st && st.alert && st.full)); }
+      var st = M.regions[home], alertOn = !!(st && st.alert), th = st ? st.th : '', since = st ? st.since : 0, lvl = st ? st.level : 'red', txt, col;
+      if (P && RG) {
+        var ri = myRaion();
+        if (ri >= 0) {
+          alertOn = !!(M.rl[RG.list[ri].norm] || (st && st.alert && st.full));
+          var dd = M.dist[ri];
+          if (dd) { th = dd.cls; since = dd.since; lvl = dd.level; } else th = '';          // тип саме за моїм районом
+        }
+      }
       if (off) { txt = tr('noData'); col = '#8E8E93'; }
-      else if (!st || (!alertOn && !th)) { txt = tr('calm'); col = '#32D74B'; }
+      else if (!alertOn && !th) { txt = tr('calm'); col = '#32D74B'; }
       else {
-        txt = alertOn ? tr('red') + (th ? ' · ' + tr(th === 'missile' ? 'thMissile' : 'thDrone') : '') : tr(th === 'missile' ? 'nMissile' : 'nDrone');
+        var thL = th ? tr(th === 'missile' ? 'thMissile' : 'thDrone') : '';
+        txt = alertOn ? tr('red') + (thL ? ' · ' + thL : '') : tr(th === 'missile' ? 'nMissile' : 'nDrone');
         if (since) txt += ' · ' + fmtDur(now - since).replace(/ /g, '\u00a0');
-        col = (st.level === 'yellow') ? '#FFD60A' : '#FF453A';
+        col = lvl === 'yellow' ? '#FFD60A' : (lvl === 'orange' ? '#FF9F0A' : '#FF453A');
       }
       h = '<b>' + esc(P ? P.name : regName(home)) + '</b><div class="st"><i class="sd" style="--hc:' + col + '"></i><span>' + esc(txt) + '</span></div>';
       if (P && !off) {
@@ -1301,8 +1398,19 @@ createApp: function (domEl) {
     if (M.state === 'loading') { m1.textContent = tr('loading'); m2.textContent = ''; }
     else if (M.state === 'off') { m1.textContent = tr('off'); m2.textContent = M.asOf ? tr('offSub', { t: fmtClock(M.asOf) }) : tr('offNever'); }
   }
+  var STYLE_OPTS = ['auto', 'win11', 'win10', 'win8', 'win7'];
+  var STYLE_NAME = { win11: 'Windows 11', win10: 'Windows 10', win8: 'Windows 8.1', win7: 'Windows 7' };
+  function osStyle() { return (HOST && HOST.info && HOST.info.osStyle) || 'win11'; }
+  function styleName() { return STYLE_NAME[S.style] ? S.style : osStyle(); }
+  function resolveTheme() {            // у Windows 7/8 немає системної темної теми: у режимі «Авто» віджет темний
+    if (S.appearance === 'dark' || S.appearance === 'light') return S.appearance;
+    var st = styleName();
+    if (st === 'win7' || st === 'win8') return 'dark';
+    try { return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; } catch (e) { return 'dark'; }
+  }
   function applyLook() {
-    root.setAttribute('data-theme', S.appearance);
+    root.setAttribute('data-theme', resolveTheme());
+    root.setAttribute('data-style', styleName());
     root.setAttribute('data-layout', S.compact ? 'compact' : 'full');
     root.setAttribute('data-districts', S.districts && RG ? '1' : '0');
     if (HOST) { root.style.setProperty('--s', 1); HOST.setZoom(S.size); } else root.style.setProperty('--s', S.size);   // у Electron масштабуємо весь вміст, а вікно підлаштовується
@@ -1332,7 +1440,8 @@ createApp: function (domEl) {
       h += row(tr('lang'), segH('S', 'lang', [['en', 'English'], ['uk', 'Українська']], S.lang)) +
            row(tr('appearance'), segH('S', 'appearance', [['dark', tr('dark')], ['light', tr('light')], ['auto', tr('auto')]], S.appearance)) +
            row(tr('palette'), segH('S', 'palette', [['ember', tr('ember')], ['classic', tr('classic')]], S.palette)) +
-           row(tr('levelMode'), segH('S', 'levelMode', [['type', tr('byType')], ['red', tr('allRed')]], S.levelMode)) + '<div class="hint" style="margin:-2px 0 4px">' + tr('levelHint') + '</div>' +
+           row(tr('style'), cycH('style', S.style === 'auto' ? tr('styleAuto') + ' (' + STYLE_NAME[osStyle()] + ')' : STYLE_NAME[S.style])) +
+           row(tr('levelMode'), segH('S', 'levelMode', [['type', tr('byType')], ['red', tr('allRed')]], S.levelMode)) + row(tr('unknownLevel'), segH('S', 'unknownLevel', [['orange', tr('orange')], ['red', tr('redC')], ['yellow', tr('yellowC')]], S.unknownLevel)) + '<div class="hint" style="margin:-2px 0 4px">' + tr('levelHint') + '</div>' +
            row(tr('darkest'), segH('S', 'darkestAfterMin', [[60, '1 ' + tr('h')], [180, '3 ' + tr('h')], [360, '6 ' + tr('h')], [720, '12 ' + tr('h')]], S.darkestAfterMin)) +
            row(tr('targets'), '<div class="chips">' + chips + '</div>') +
            row(tr('size'), segH('S', 'size', [[0.8, '80%'], [1, '100%'], [1.2, '120%'], [1.4, '140%']], S.size)) +
@@ -1415,6 +1524,7 @@ createApp: function (domEl) {
     else if (el.hasAttribute('data-cyc')) {
       var dir = +el.getAttribute('data-dir');
       if (el.getAttribute('data-cyc') === 'src') { S.alertsSource = ALERT_SRC[(ALERT_SRC.indexOf(S.alertsSource) + dir + ALERT_SRC.length) % ALERT_SRC.length]; D.ok.alt = 0; }
+      else if (el.getAttribute('data-cyc') === 'style') { S.style = STYLE_OPTS[(STYLE_OPTS.indexOf(S.style) + dir + STYLE_OPTS.length) % STYLE_OPTS.length]; }
       else if (el.getAttribute('data-cyc') === 'home') { var ids = [''].concat(REG_ORDER); S.home = ids[(ids.indexOf(S.home) + dir + ids.length) % ids.length]; S.place = ''; }
       else {
         var list = [''].concat(CITIES.filter(function (x) { return x.region === homeId(); }).sort(function (a, b) { return cityName(a).localeCompare(cityName(b)); }).map(function (x) { return x.id; }));
@@ -1439,6 +1549,7 @@ createApp: function (domEl) {
     var info = HOST.info || {};
     if (info.accent) root.style.setProperty('--accent', info.accent);
     applyMaterial(info.material);
+    try { var mq = window.matchMedia('(prefers-color-scheme: light)'); if (mq.addEventListener) mq.addEventListener('change', applyLook); else if (mq.addListener) mq.addListener(applyLook); } catch (e) { }
     var card = $('.card'), last = '';
     function report() {                                    // вікно підлаштовується під розмір картки
       var w = Math.ceil(card.offsetWidth), h = Math.ceil(card.offsetHeight), k = w + 'x' + h;

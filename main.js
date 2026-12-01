@@ -9,6 +9,8 @@ const fs = require('fs');
 const os = require('os');
 const WebSocket = require('ws');
 const { DataService } = require('./src/service');
+const { winInfo } = require('./src/platform');
+const { makeFetch } = require('./src/netfetch');
 
 const APP_ID = 'com.sandeymq.ukraine-alert-map';
 const OPEN_HOSTS = ['neptun.in.ua', 'ubilling.net.ua', 'wiki.ubilling.net.ua'];
@@ -17,12 +19,10 @@ const MATERIALS = ['acrylic', 'mica', 'none'];
 
 app.setAppUserModelId(APP_ID); // потрібно для сповіщень Windows
 
-// Mica/Acrylic підтримуються з Windows 11 22H2 (build 22621)
-function winBuild() {
-  const m = /^10\.0\.(\d+)/.exec(os.release());
-  return m ? parseInt(m[1], 10) : 0;
-}
-const SUPPORTS_MATERIAL = process.platform === 'win32' && winBuild() >= 22621;
+// Версія Windows: стиль оформлення (win7/win8/win10/win11) і можливості (Acrylic/Mica лише Windows 11 22H2+, toast з Windows 10)
+const PLAT = winInfo(os.release(), process.platform);
+// Electron 22 (збірка для Windows 7+) не має setBackgroundMaterial: тоді завжди суцільний фон, інакше вікно лишилося б із прозорим кольором
+const SUPPORTS_MATERIAL = PLAT.supportsMaterial && typeof BrowserWindow.prototype.setBackgroundMaterial === 'function';
 
 let win = null;
 let tray = null;
@@ -176,6 +176,7 @@ function registerIpc() {
     e.returnValue = {
       platform: process.platform, accent: accent(), version: app.getVersion(), locale: app.getLocale(),
       material: SUPPORTS_MATERIAL ? state.material : 'none', supportsMaterial: SUPPORTS_MATERIAL, config: readUserConfig(),
+      osStyle: PLAT.style, osBuild: PLAT.build,
       mediaDir: 'file:///' + path.join(process.env.SystemRoot || 'C:\\Windows', 'Media').replace(/\\/g, '/') + '/'
     };
   });
@@ -187,8 +188,15 @@ function registerIpc() {
   ipcMain.on('uaw:stream-stop', () => svc.streamStop());
   ipcMain.handle('uaw:get', (_e, url) => svc.get(String(url)));
   ipcMain.on('uaw:notify', (_e, m) => {
-    if (!m || !Notification.isSupported()) return;
-    const n = new Notification({ title: String(m.title || '').slice(0, 120), body: String(m.body || '').slice(0, 300), silent: true, icon: ICON });
+    if (!m) return;
+    const title = String(m.title || '').slice(0, 120);
+    const body = String(m.body || '').slice(0, 300);
+    if (!PLAT.toasts) {                       // Windows 7/8/8.1: «бульбашка» значка в треї замість toast
+      if (tray && typeof tray.displayBalloon === 'function') tray.displayBalloon({ title, content: body, iconType: 'warning', noSound: true });
+      return;
+    }
+    if (!Notification.isSupported()) return;
+    const n = new Notification({ title, body, silent: true, icon: ICON });
     n.on('click', showWin);
     n.show();
   });
@@ -216,7 +224,7 @@ function registerIpc() {
 function start() {
   stateFile = path.join(app.getPath('userData'), 'window.json');
   loadState();
-  svc = new DataService({ fetch: (u, o) => net.fetch(u, o), WebSocket, cacheDir: path.join(app.getPath('userData'), 'cache') });
+  svc = new DataService({ fetch: makeFetch(net), WebSocket, cacheDir: path.join(app.getPath('userData'), 'cache') });
   svc.on('output', (t) => send('uaw:output', t));
   svc.on('stream', (m) => send('uaw:stream', m));
   Menu.setApplicationMenu(null);
